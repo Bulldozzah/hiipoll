@@ -204,6 +204,14 @@ CREATE TABLE public.profession_categories (
   created_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
+-- Lookup table: provinces
+CREATE TABLE public.provinces (
+  id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  sort_order integer NOT NULL DEFAULT 0,
+  created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+
 -- Lookup table: education levels
 CREATE TABLE public.education_levels (
   id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -228,6 +236,18 @@ INSERT INTO public.profession_categories (name, sort_order) VALUES
   ('Transportation & Logistics', 130),
   ('Construction & Infrastructure', 140),
   ('Social Services & Community Development', 150);
+
+INSERT INTO public.provinces (name, sort_order) VALUES
+  ('Central Province', 10),
+  ('Copperbelt Province', 20),
+  ('Eastern Province', 30),
+  ('Luapula Province', 40),
+  ('Lusaka Province', 50),
+  ('Muchinga Province', 60),
+  ('Northern Province', 70),
+  ('North-Western Province', 80),
+  ('Southern Province', 90),
+  ('Western Province', 100);
 
 INSERT INTO public.education_levels (name, sort_order) VALUES
   ('Early Childhood Education', 10),
@@ -273,6 +293,7 @@ ALTER TABLE public.voter_verification ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vote_demographics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profession_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.education_levels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.provinces ENABLE ROW LEVEL SECURITY;
 
 -- Function to check if a user has a role
 CREATE OR REPLACE FUNCTION public.has_role(_user_id UUID, _role app_role)
@@ -327,6 +348,18 @@ CREATE POLICY "Education levels are viewable by everyone"
 
 CREATE POLICY "Admins can manage education levels"
   ON public.education_levels
+  FOR ALL
+  USING (public.has_role(auth.uid(), 'admin'::public.app_role))
+  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role));
+
+-- Provinces policies
+CREATE POLICY "Provinces are viewable by everyone"
+  ON public.provinces
+  FOR SELECT
+  USING (true);
+
+CREATE POLICY "Admins can manage provinces"
+  ON public.provinces
   FOR ALL
   USING (public.has_role(auth.uid(), 'admin'::public.app_role))
   WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role));

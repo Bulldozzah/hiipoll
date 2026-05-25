@@ -53,6 +53,7 @@ const VotePoll = () => {
   });
   const [professionCategories, setProfessionCategories] = useState<string[]>([]);
   const [educationLevels, setEducationLevels] = useState<string[]>([]);
+  const [provinces, setProvinces] = useState<string[]>([]);
 
   useEffect(() => {
     if (pollId) {
@@ -81,6 +82,14 @@ const VotePoll = () => {
 
         if (eduError) throw eduError;
         setEducationLevels((eduData || []).map((r: any) => r.name).filter(Boolean));
+
+        const { data: provData, error: provError } = await (supabase as any)
+          .from("provinces")
+          .select("name")
+          .order("sort_order", { ascending: true });
+
+        if (provError) throw provError;
+        setProvinces((provData || []).map((r: any) => r.name).filter(Boolean));
       } catch (error) {
         console.error("Error fetching demographic lookup lists:", error);
       }
@@ -419,13 +428,22 @@ const VotePoll = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="location">Location</Label>
-                    <Input
-                      id="location"
+                    <Label htmlFor="location">Province</Label>
+                    <Select
                       value={demographics.location}
-                      onChange={(e) => setDemographics((prev) => ({ ...prev, location: e.target.value }))}
-                      placeholder="City / Region"
-                    />
+                      onValueChange={(value) => setDemographics((prev) => ({ ...prev, location: value }))}
+                    >
+                      <SelectTrigger id="location">
+                        <SelectValue placeholder="Select province" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {provinces.map((name) => (
+                          <SelectItem key={name} value={name}>
+                            {name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
               )}

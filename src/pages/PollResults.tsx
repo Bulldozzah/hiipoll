@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { BarChart3, Download, PieChart as PieChartIcon, Shield, TrendingUp, Users, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 
 interface PollOption {
   id: string;
@@ -233,6 +233,15 @@ const PollResults = () => {
     value: opt.vote_count || 0,
   }));
 
+  const barData = options
+    .slice()
+    .sort((a, b) => b.vote_count - a.vote_count)
+    .map((opt) => ({
+      name: opt.option_text,
+      votes: opt.vote_count || 0,
+      percentage: getPercentage(opt.vote_count),
+    }));
+
   const pieColors = ["#3b82f6", "#8b5cf6", "#ec4899", "#f97316", "#eab308", "#22c55e"];
 
   const demographicsEnabled = !!(poll?.collect_demographics || poll?.required_demographics);
@@ -416,6 +425,61 @@ const PollResults = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Horizontal Bar Chart */}
+        {poll.total_votes > 0 && (
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                Vote Breakdown (Bar Chart)
+              </CardTitle>
+              <CardDescription>Votes per option — sorted by highest</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={Math.max(260, barData.length * 52)}>
+                <BarChart
+                  data={barData}
+                  layout="horizontal"
+                  margin={{ left: 16, right: 40, top: 8, bottom: 8 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    stroke="hsl(var(--muted-foreground))"
+                    tickFormatter={(v) => `${v}`}
+                    fontSize={12}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    stroke="hsl(var(--muted-foreground))"
+                    width={160}
+                    fontSize={12}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                      fontSize: "13px",
+                    }}
+                    formatter={(value: number, _: any, props: any) => [
+                      `${value} votes (${props.payload.percentage.toFixed(1)}%)`,
+                      "Votes",
+                    ]}
+                  />
+                  <Bar dataKey="votes" radius={[0, 8, 8, 0]} maxBarSize={36}>
+                    {barData.map((_, index) => (
+                      <Cell key={`bar-${index}`} fill={pieColors[index % pieColors.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
 
         {demographicsHasData && demographics && (
           <Card className="mt-6">

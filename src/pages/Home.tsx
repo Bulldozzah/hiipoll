@@ -87,6 +87,31 @@ const Home = () => {
   };
   return (
     <div className="min-h-screen">
+      {/* Navbar */}
+      <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-primary shadow-glow">
+              <Shield className="h-4 w-4 text-white" />
+            </div>
+            <span className="text-xl font-bold text-foreground">
+              hii<span className="text-primary">poll</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/auth"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Sign in
+            </Link>
+            <Button asChild size="sm" className="bg-gradient-primary text-white shadow-glow hover:opacity-90">
+              <Link to="/auth">Get Started</Link>
+            </Button>
+          </div>
+        </div>
+      </header>
+
       {/* Aurora Hero */}
       <AuroraBackground className="h-auto py-24 px-4 sm:px-6 lg:px-8">
         <motion.div
@@ -114,7 +139,7 @@ const Home = () => {
 
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Button asChild size="lg" className="bg-gradient-primary text-white shadow-glow hover:opacity-90">
-              <Link to="/">Get Started</Link>
+              <Link to="/auth">Get Started</Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="glass">
               <Link to="/polls">Browse Polls</Link>
@@ -279,7 +304,7 @@ const Home = () => {
             Join leading organizations using hiipoll for trusted polling
           </p>
           <Button asChild size="lg" className="bg-white text-primary hover:bg-white/90 shadow-glow">
-            <Link to="/">Create Account</Link>
+            <Link to="/auth">Create Account</Link>
           </Button>
         </div>
       </section>

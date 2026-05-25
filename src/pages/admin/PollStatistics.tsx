@@ -105,46 +105,46 @@ const PollStatistics = () => {
 
   const fetchDemographics = async (pollId: string) => {
     try {
-      // Fetch votes for this poll
+      // Fetch votes with their IDs for this poll
       const { data: votes, error: votesError } = await supabase
         .from("votes")
-        .select("user_id")
+        .select("id")
         .eq("poll_id", pollId);
 
       if (votesError) throw votesError;
 
-      // Get unique user IDs
-      const userIds = [...new Set((votes || []).map(v => v.user_id))];
-
-      if (userIds.length === 0) {
+      if (!votes || votes.length === 0) {
         setDemographics({ ageData: [], locationData: [] });
         return;
       }
 
-      // Fetch profiles for these users
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("age_range, location")
-        .in("id", userIds);
+      const voteIds = votes.map(v => v.id);
 
-      if (profilesError) throw profilesError;
+      // Fetch vote_demographics for these votes
+      const { data: voteDemographics, error: demographicsError } = await (supabase as any)
+        .from("vote_demographics")
+        .select("age_range, location")
+        .in("vote_id", voteIds);
+
+      if (demographicsError) throw demographicsError;
 
       // Process demographics
       const ageMap = new Map<string, number>();
       const locationMap = new Map<string, number>();
 
-      (profiles || []).forEach(profile => {
-        if (profile.age_range) {
-          ageMap.set(profile.age_range, (ageMap.get(profile.age_range) || 0) + 1);
+      (voteDemographics || []).forEach((demo: any) => {
+        if (demo.age_range) {
+          ageMap.set(demo.age_range, (ageMap.get(demo.age_range) || 0) + 1);
         }
-        if (profile.location) {
-          locationMap.set(profile.location, (locationMap.get(profile.location) || 0) + 1);
+        if (demo.location) {
+          locationMap.set(demo.location, (locationMap.get(demo.location) || 0) + 1);
         }
       });
 
       setDemographics({
         ageData: Array.from(ageMap, ([name, value]) => ({ name, value })),
         locationData: Array.from(locationMap, ([name, value]) => ({ name, value }))
+          .sort((a, b) => b.value - a.value) // Sort by count descending
       });
     } catch (error) {
       console.error("Error fetching demographics:", error);
@@ -338,15 +338,15 @@ const PollStatistics = () => {
                 {demographics.locationData.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle>Location Distribution</CardTitle>
-                      <CardDescription>Voter location breakdown</CardDescription>
+                      <CardTitle>Province Distribution</CardTitle>
+                      <CardDescription>Voter province breakdown</CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={demographics.locationData}>
+                      <ResponsiveContainer width="100%" height={Math.max(300, demographics.locationData.length * 40)}>
+                        <BarChart data={demographics.locationData} layout="horizontal" margin={{ left: 120, right: 20 }}>
                           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                          <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" angle={-45} textAnchor="end" height={100} />
-                          <YAxis stroke="hsl(var(--muted-foreground))" />
+                          <XAxis type="number" stroke="hsl(var(--muted-foreground))" />
+                          <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" width={110} />
                           <Tooltip
                             contentStyle={{
                               backgroundColor: 'hsl(var(--popover))',
@@ -354,7 +354,7 @@ const PollStatistics = () => {
                               borderRadius: '8px'
                             }}
                           />
-                          <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                          <Bar dataKey="value" radius={[0, 8, 8, 0]}>
                             {demographics.locationData.map((_, index) => (
                               <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                             ))}
